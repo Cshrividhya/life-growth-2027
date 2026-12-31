@@ -63,7 +63,7 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
 <div id="app">
 <section class="card">
 <div style="display:flex;justify-content:space-between;align-items:center">
-<div><h2>My Dashboard 🌟</h2><small id="today"></small></div>
+<div><h2>My Dashboard 🌟</h2><input id="day" type="date" aria-label="Date to fill" onchange="loadDaily()"></div>
 <button class="secondary" onclick="signOut()">Sign out</button>
 </div>
 <div class="grid">
@@ -79,11 +79,13 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
 <button onclick="show('goals')">Goals</button>
 <button onclick="show('rewards')">Rewards</button>
 <button onclick="show('journal')">Journal</button>
+<button onclick="show('money')">Money</button>
+<button onclick="show('year');loadYear()">Year</button>
 </nav>
 
 <section class="section active" id="daily">
 <div class="card">
-<h2>Today's Daily Practice 📝</h2>
+<h2>Daily Practice 📝</h2>
 <label>English speaking (minutes)</label><input id="es" type="number" min="0" value="0">
 <label>English writing (minutes)</label><input id="ew" type="number" min="0" value="0">
 <label>Tamil reading (minutes)</label><input id="tr" type="number" min="0" value="0">
@@ -93,6 +95,11 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
 <select id="confidence">
 <option value="">Choose</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
 </select>
+<label>Day type</label><select id="dtype"><option value="normal">Normal</option><option value="outing">Function / Outing</option><option value="rest">Rest day</option></select>
+<label>Movie time</label><select id="movie"><option value="">No</option><option value="1">Yes, enjoyed</option></select>
+<label>Sleep (hours)</label><input id="sleep" type="number" min="0" max="24" step="0.5">
+<label>Energy (1 to 5)</label><select id="energy"><option value="">Choose</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+<label>Plan or note for this date</label><textarea id="note" placeholder="Outing, office work, what happened"></textarea>
 <button class="green" onclick="saveDaily()">Save daily progress</button>
 </div>
 </section>
@@ -159,6 +166,18 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
 <button class="green" onclick="saveJournal()">Save reflection</button>
 </div>
 </section>
+
+<section class="section" id="money"><div class="card">
+<h2>💰 Debt and savings</h2>
+<div class="grid"><div class="stat">Debt left<strong id="debtLeft">₹0</strong></div><div class="stat">Saved<strong id="savedTotal">₹0</strong></div></div>
+<label>Type</label><select id="kind"><option value="debt">New debt</option><option value="debt_payment">Debt payment</option><option value="saving">Saving</option></select>
+<label>Name</label><input id="moneyTitle" placeholder="Lender or note">
+<label>Amount (₹)</label><input id="amount" type="number" min="1">
+<button class="green" onclick="addMoney()">Save</button>
+<div id="moneyList"></div>
+</div></section>
+
+<section class="section" id="year"><div class="card"><h2>📅 My year 2027</h2><div id="yearList"></div></div></section>
 </div>
 </main>
 <footer>Life Growth 2027 · Small steps, consistent growth ❤️</footer>
@@ -208,8 +227,8 @@ async function signOut(){
 function openApp(){
  document.getElementById("login").style.display="none";
  document.getElementById("app").style.display="block";
- document.getElementById("today").textContent=new Date().toLocaleDateString();
- loadDaily();loadGoals();loadRewards();
+ if(!day.value)day.value=new Date().toLocaleDateString("en-CA");
+ loadDaily();loadGoals();loadRewards();loadMoney();
 }
 function show(id){
  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
@@ -218,11 +237,13 @@ function show(id){
 function num(id){return Math.max(0,Number(document.getElementById(id).value)||0);}
 async function saveDaily(){
  const row={
- user_id:user.id,log_date:new Date().toLocaleDateString("en-CA"),
+ user_id:user.id,log_date:day.value,
  english_speaking_minutes:num("es"),english_writing_minutes:num("ew"),
  tamil_reading_minutes:num("tr"),tamil_writing_minutes:num("tw"),
  coding_minutes:num("coding"),
- confidence_rating:confidence.value?Number(confidence.value):null
+ confidence_rating:confidence.value?Number(confidence.value):null,
+ day_type:dtype.value,movie:!!movie.value,sleep_hours:sleep.value?Number(sleep.value):null,
+ energy:energy.value?Number(energy.value):null,day_note:note.value
  };
  const {error}=await db.from("daily_logs").upsert(row,{onConflict:"user_id,log_date"});
  if(error)return message(error.message);
@@ -230,19 +251,17 @@ async function saveDaily(){
  loadDaily();
 }
 async function loadDaily(){
- const date=new Date().toLocaleDateString("en-CA");
+ const date=day.value;
  const {data,error}=await db.from("daily_logs").select("*").eq("user_id",user.id).eq("log_date",date).maybeSingle();
  if(error)return message(error.message);
- if(!data)return;
- es.value=data.english_speaking_minutes||0;
- ew.value=data.english_writing_minutes||0;
- tr.value=data.tamil_reading_minutes||0;
- tw.value=data.tamil_writing_minutes||0;
- coding.value=data.coding_minutes||0;
- confidence.value=data.confidence_rating||"";
- englishTotal.textContent=(data.english_speaking_minutes+data.english_writing_minutes)+" min";
- tamilTotal.textContent=(data.tamil_reading_minutes+data.tamil_writing_minutes)+" min";
- codingTotal.textContent=data.coding_minutes+" min";
+ if(date!==day.value)return;
+ const d=data||{};
+ const map={es:"english_speaking_minutes",ew:"english_writing_minutes",tr:"tamil_reading_minutes",tw:"tamil_writing_minutes",coding:"coding_minutes",confidence:"confidence_rating",sleep:"sleep_hours",energy:"energy",note:"day_note",learned:"learned_today",mistake:"mistake_today",tomorrow:"tomorrow_action",word:"new_english_word",concept:"technical_concept"};
+ for(const id in map)document.getElementById(id).value=d[map[id]]??"";
+ dtype.value=d.day_type||"normal";movie.value=d.movie?"1":"";
+ englishTotal.textContent=((d.english_speaking_minutes||0)+(d.english_writing_minutes||0))+" min";
+ tamilTotal.textContent=((d.tamil_reading_minutes||0)+(d.tamil_writing_minutes||0))+" min";
+ codingTotal.textContent=(d.coding_minutes||0)+" min";
 }
 async function saveLanguage(){
  const row={user_id:user.id,language:lang.value,skill:skill.value,lesson_title:lesson.value,homework_answer:homework.value,minutes:num("minutes")};
@@ -305,7 +324,7 @@ async function claimReward(id){
  message("Reward marked as claimed!");loadRewards();
 }
 async function saveJournal(){
- const date=new Date().toLocaleDateString("en-CA");
+ const date=day.value;
  const {error}=await db.from("daily_logs").upsert({
  user_id:user.id,log_date:date,learned_today:learned.value,
  mistake_today:mistake.value,tomorrow_action:tomorrow.value,
@@ -313,6 +332,39 @@ async function saveJournal(){
  },{onConflict:"user_id,log_date"});
  if(error)return message(error.message);
  message("Your daily reflection is saved!");
+}
+async function addMoney(){
+ if(!(num("amount")>0))return message("Enter an amount.");
+ const {error}=await db.from("money").insert({user_id:user.id,kind:kind.value,title:moneyTitle.value.trim(),amount:num("amount")});
+ if(error)return message(error.message);
+ amount.value="";moneyTitle.value="";message("Saved!");loadMoney();
+}
+async function loadMoney(){
+ const {data,error}=await db.from("money").select("*").order("created_at",{ascending:false});
+ if(error)return message(error.message);
+ const sum=k=>data.filter(x=>x.kind===k).reduce((t,x)=>t+Number(x.amount),0);
+ debtLeft.textContent="₹"+(sum("debt")-sum("debt_payment")).toLocaleString("en-IN");
+ savedTotal.textContent="₹"+sum("saving").toLocaleString("en-IN");
+ moneyList.innerHTML="";
+ data.forEach(x=>{
+ const div=document.createElement("div");div.className="item";
+ div.textContent=x.entry_date+" · "+x.kind.replace("_"," ")+" · "+(x.title||"")+" · ₹"+x.amount+" ";
+ const btn=document.createElement("button");btn.textContent="Delete";
+ btn.onclick=async()=>{if(!confirm("Delete this entry?"))return;const {error}=await db.from("money").delete().eq("id",x.id);if(error)return message(error.message);loadMoney();};
+ div.append(btn);moneyList.append(div);
+ });
+}
+async function loadYear(){
+ const {data,error}=await db.from("daily_logs").select("*").gte("log_date","2027-01-01").lte("log_date","2027-12-31");
+ if(error)return message(error.message);
+ yearList.innerHTML="";
+ "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ").forEach((m,i)=>{
+ const d=data.filter(x=>Number(x.log_date.slice(5,7))===i+1);
+ const add=(...k)=>d.reduce((t,x)=>t+k.reduce((u,n)=>u+(x[n]||0),0),0);
+ const div=document.createElement("div");div.className="item";
+ div.textContent=m+": "+d.length+" days · English "+add("english_speaking_minutes","english_writing_minutes")+" min · Tamil "+add("tamil_reading_minutes","tamil_writing_minutes")+" min · Coding "+add("coding_minutes")+" min · Outing "+d.filter(x=>x.day_type==="outing").length+" · Movie "+d.filter(x=>x.movie).length;
+ yearList.append(div);
+ });
 }
 setup();
 </script>
