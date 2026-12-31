@@ -1,0 +1,320 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102b46">
+<title>Life Growth 2027</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#102b46;--blue:#2463a6;--green:#168568;--bg:#f3f6fa;--white:#fff;--muted:#68788a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:#203247}
+header{background:var(--navy);color:white;padding:22px 18px}
+header h1{margin:0;font-size:24px}
+header p{margin:7px 0 0;color:#c9d9e8}
+main{max-width:850px;margin:auto;padding:16px}
+.card{background:white;border-radius:15px;padding:17px;margin-bottom:14px;box-shadow:0 2px 10px #162c4210}
+h2{font-size:19px;margin:0 0 13px}
+h3{font-size:16px;margin:0 0 8px}
+small,.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#edf4fb;border-radius:12px;padding:14px}
+.stat strong{display:block;font-size:22px;color:var(--blue);margin-top:7px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #d4dce5;border-radius:9px;margin:6px 0 12px;font-size:15px;background:white}
+textarea{min-height:75px;resize:vertical}
+button{border:0;border-radius:9px;padding:12px 16px;background:var(--blue);color:white;font-size:14px;font-weight:bold;cursor:pointer;margin:3px 2px}
+button.secondary{background:#e8eef5;color:var(--navy)}
+button.green{background:var(--green)}
+nav{display:flex;gap:7px;overflow-x:auto;padding:10px 0}
+nav button{white-space:nowrap}
+.section{display:none}
+.section.active{display:block}
+label{font-size:13px;font-weight:bold}
+.item{padding:11px;border-bottom:1px solid #edf0f3}
+#message{padding:10px;border-radius:8px;background:#e8f3ed;color:#176044;margin-bottom:12px;display:none}
+#app{display:none}
+footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>🌱 Life Growth 2027</h1>
+<p>Learn · Practice · Work · Earn · Improve</p>
+</header>
+
+<main>
+<div id="message"></div>
+
+<section class="card" id="login">
+<h2>Welcome to your growth journey</h2>
+<p class="muted">Sign in or create your private account.</p>
+<label>Email</label>
+<input id="email" type="email" placeholder="Your email">
+<label>Password</label>
+<input id="password" type="password" placeholder="Password">
+<button onclick="signUp()">Create account</button>
+<button class="secondary" onclick="signIn()">Sign in</button>
+<p class="muted">Use the email confirmation link if Supabase asks you to verify your account.</p>
+</section>
+
+<div id="app">
+<section class="card">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div><h2>My Dashboard 🌟</h2><small id="today"></small></div>
+<button class="secondary" onclick="signOut()">Sign out</button>
+</div>
+<div class="grid">
+<div class="stat">English practice<strong id="englishTotal">0 min</strong></div>
+<div class="stat">Tamil practice<strong id="tamilTotal">0 min</strong></div>
+<div class="stat">Coding<strong id="codingTotal">0 min</strong></div>
+</div>
+</section>
+
+<nav>
+<button onclick="show('daily')">Daily Log</button>
+<button onclick="show('language')">Academy</button>
+<button onclick="show('goals')">Goals</button>
+<button onclick="show('rewards')">Rewards</button>
+<button onclick="show('journal')">Journal</button>
+</nav>
+
+<section class="section active" id="daily">
+<div class="card">
+<h2>Today's Daily Practice 📝</h2>
+<label>English speaking (minutes)</label><input id="es" type="number" min="0" value="0">
+<label>English writing (minutes)</label><input id="ew" type="number" min="0" value="0">
+<label>Tamil reading (minutes)</label><input id="tr" type="number" min="0" value="0">
+<label>Tamil writing (minutes)</label><input id="tw" type="number" min="0" value="0">
+<label>Coding (minutes)</label><input id="coding" type="number" min="0" value="0">
+<label>Confidence today (1 to 5)</label>
+<select id="confidence">
+<option value="">Choose</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+</select>
+<button class="green" onclick="saveDaily()">Save daily progress</button>
+</div>
+</section>
+
+<section class="section" id="language">
+<div class="card">
+<h2>🇬🇧 English & Tamil Language Academy</h2>
+<p><b>English speaking:</b> Practise introducing yourself and explaining your work.</p>
+<p><b>English writing:</b> Write five correct sentences every day.</p>
+<p><b>Tamil reading:</b> Read one short Tamil news article aloud.</p>
+<p><b>Tamil writing:</b> Write five sentences and check spelling.</p>
+<hr>
+<h3>My practice record</h3>
+<label>Language</label>
+<select id="lang"><option value="english">English</option><option value="tamil">Tamil</option></select>
+<label>Skill</label>
+<select id="skill"><option value="speaking">Speaking</option><option value="writing">Writing</option><option value="reading">Reading</option><option value="listening">Listening</option></select>
+<label>Lesson title</label><input id="lesson" placeholder="Example: My daily routine">
+<label>Homework answer / practice notes</label>
+<textarea id="homework" placeholder="Write your practice here..."></textarea>
+<label>Practice minutes</label><input id="minutes" type="number" min="0" value="10">
+<button class="green" onclick="saveLanguage()">Save language practice</button>
+</div>
+</section>
+
+<section class="section" id="goals">
+<div class="card">
+<h2>🎯 My Goals</h2>
+<label>Goal title</label><input id="goalTitle" placeholder="Example: Improve English speaking">
+<label>Life pillar</label>
+<select id="pillar">
+<option value="communication">Communication</option>
+<option value="career">Career</option>
+<option value="professional">Professional</option>
+<option value="financial">Financial</option>
+<option value="personal">Personal</option>
+</select>
+<label>Goal period</label>
+<select id="period"><option>daily</option><option>weekly</option><option>monthly</option><option>yearly</option><option>flexible</option></select>
+<button onclick="addGoal()">Add goal</button>
+<div id="goalList"></div>
+</div>
+</section>
+
+<section class="section" id="rewards">
+<div class="card">
+<h2>🏆 My Rewards</h2>
+<p class="muted">Track rewards you want to earn. Points are motivational points, not real money.</p>
+<label>Reward name</label><input id="rewardTitle" placeholder="Example: Movie ticket">
+<label>Points required</label><input id="rewardPoints" type="number" min="0" value="100">
+<button onclick="addReward()">Add reward</button>
+<div id="rewardList"></div>
+</div>
+</section>
+
+<section class="section" id="journal">
+<div class="card">
+<h2>🧠 What did I learn today?</h2>
+<label>What did I learn?</label><textarea id="learned"></textarea>
+<label>What mistake did I make?</label><textarea id="mistake"></textarea>
+<label>What will I do better tomorrow?</label><textarea id="tomorrow"></textarea>
+<label>One new English word</label><input id="word">
+<label>One technical concept</label><input id="concept">
+<button class="green" onclick="saveJournal()">Save reflection</button>
+</div>
+</section>
+</div>
+</main>
+<footer>Life Growth 2027 · Small steps, consistent growth ❤️</footer>
+
+<script>
+const SUPABASE_URL = "https://gafgunfpngdjrcgxwsyf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable__IbqsTA8WX-oMa8XOTkCeQ_qxgTigYy";
+
+let db = null;
+let user = null;
+
+function message(text){
+ const box=document.getElementById("message");
+ box.textContent=text;box.style.display="block";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function setup(){
+ if(!window.supabase){message("Unable to load Supabase. Check your internet connection.");return;}
+ if(SUPABASE_URL.startsWith("YOUR_") || SUPABASE_ANON_KEY.startsWith("YOUR_")){
+ message("Add your Supabase project URL and publishable/anon key in the code before connecting.");
+ return;
+ }
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ db.auth.getSession().then(({data})=>{
+ if(data.session){user=data.session.user;openApp();}
+ });
+ db.auth.onAuthStateChange((_event,session)=>{
+ if(session){user=session.user;openApp();}
+ else{user=null;document.getElementById("app").style.display="none";document.getElementById("login").style.display="block";}
+ });
+}
+async function signUp(){
+ if(!db)return message("Configure Supabase first.");
+ const {error}=await db.auth.signUp({email:email.value.trim(),password:password.value});
+ if(error)return message(error.message);
+ message("Account created. Check your email if confirmation is enabled.");
+}
+async function signIn(){
+ if(!db)return message("Configure Supabase first.");
+ const {data,error}=await db.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+ if(error)return message(error.message);
+ user=data.user;openApp();
+}
+async function signOut(){
+ await db.auth.signOut();
+}
+function openApp(){
+ document.getElementById("login").style.display="none";
+ document.getElementById("app").style.display="block";
+ document.getElementById("today").textContent=new Date().toLocaleDateString();
+ loadDaily();loadGoals();loadRewards();
+}
+function show(id){
+ document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+}
+function num(id){return Math.max(0,Number(document.getElementById(id).value)||0);}
+async function saveDaily(){
+ const row={
+ user_id:user.id,log_date:new Date().toLocaleDateString("en-CA"),
+ english_speaking_minutes:num("es"),english_writing_minutes:num("ew"),
+ tamil_reading_minutes:num("tr"),tamil_writing_minutes:num("tw"),
+ coding_minutes:num("coding"),
+ confidence_rating:confidence.value?Number(confidence.value):null
+ };
+ const {error}=await db.from("daily_logs").upsert(row,{onConflict:"user_id,log_date"});
+ if(error)return message(error.message);
+ message("Daily progress saved successfully!");
+ loadDaily();
+}
+async function loadDaily(){
+ const date=new Date().toLocaleDateString("en-CA");
+ const {data,error}=await db.from("daily_logs").select("*").eq("user_id",user.id).eq("log_date",date).maybeSingle();
+ if(error)return message(error.message);
+ if(!data)return;
+ es.value=data.english_speaking_minutes||0;
+ ew.value=data.english_writing_minutes||0;
+ tr.value=data.tamil_reading_minutes||0;
+ tw.value=data.tamil_writing_minutes||0;
+ coding.value=data.coding_minutes||0;
+ confidence.value=data.confidence_rating||"";
+ englishTotal.textContent=(data.english_speaking_minutes+data.english_writing_minutes)+" min";
+ tamilTotal.textContent=(data.tamil_reading_minutes+data.tamil_writing_minutes)+" min";
+ codingTotal.textContent=data.coding_minutes+" min";
+}
+async function saveLanguage(){
+ const row={user_id:user.id,language:lang.value,skill:skill.value,lesson_title:lesson.value,homework_answer:homework.value,minutes:num("minutes")};
+ const {error}=await db.from("language_practice").insert(row);
+ if(error)return message(error.message);
+ message("Language practice saved!");
+}
+async function addGoal(){
+ if(!goalTitle.value.trim())return message("Enter a goal title.");
+ const {error}=await db.from("goals").insert({user_id:user.id,title:goalTitle.value.trim(),pillar:pillar.value,goal_period:period.value});
+ if(error)return message(error.message);
+ goalTitle.value="";message("Goal added!");loadGoals();
+}
+async function loadGoals(){
+ const {data,error}=await db.from("goals").select("*").eq("user_id",user.id).order("created_at",{ascending:false});
+ if(error)return message(error.message);
+ goalList.innerHTML="";
+ data.forEach(g=>{
+ const div=document.createElement("div");div.className="item";
+ const title=document.createElement("b");title.textContent=g.title;
+ const info=document.createElement("small");info.textContent=" · "+g.pillar+" · "+g.goal_period+" · "+g.status;
+ div.append(title,info);
+ if(g.status==="active"){
+ const btn=document.createElement("button");btn.textContent="Complete";
+ btn.onclick=()=>completeGoal(g.id);div.append(btn);
+ }
+ goalList.append(div);
+ });
+}
+async function completeGoal(id){
+ const {error}=await db.from("goals").update({status:"completed"}).eq("id",id).eq("user_id",user.id);
+ if(error)return message(error.message);
+ message("Goal completed! Well done.");loadGoals();
+}
+async function addReward(){
+ if(!rewardTitle.value.trim())return message("Enter a reward name.");
+ const {error}=await db.from("rewards").insert({user_id:user.id,title:rewardTitle.value.trim(),points_cost:num("rewardPoints")});
+ if(error)return message(error.message);
+ rewardTitle.value="";message("Reward added!");loadRewards();
+}
+async function loadRewards(){
+ const {data,error}=await db.from("rewards").select("*").eq("user_id",user.id).order("created_at",{ascending:false});
+ if(error)return message(error.message);
+ rewardList.innerHTML="";
+ data.forEach(r=>{
+ const div=document.createElement("div");div.className="item";
+ const title=document.createElement("b");title.textContent=r.title+" — "+r.points_cost+" points ";
+ const status=document.createElement("small");status.textContent=r.status;
+ div.append(title,status);
+ if(r.status==="available"){
+ const btn=document.createElement("button");btn.textContent="Claim";
+ btn.onclick=()=>claimReward(r.id);div.append(btn);
+ }
+ rewardList.append(div);
+ });
+}
+async function claimReward(id){
+ const {error}=await db.from("rewards").update({status:"claimed",claimed_at:new Date().toISOString()}).eq("id",id).eq("user_id",user.id);
+ if(error)return message(error.message);
+ message("Reward marked as claimed!");loadRewards();
+}
+async function saveJournal(){
+ const date=new Date().toLocaleDateString("en-CA");
+ const {error}=await db.from("daily_logs").upsert({
+ user_id:user.id,log_date:date,learned_today:learned.value,
+ mistake_today:mistake.value,tomorrow_action:tomorrow.value,
+ new_english_word:word.value,technical_concept:concept.value
+ },{onConflict:"user_id,log_date"});
+ if(error)return message(error.message);
+ message("Your daily reflection is saved!");
+}
+setup();
+</script>
+</body>
+</html>
